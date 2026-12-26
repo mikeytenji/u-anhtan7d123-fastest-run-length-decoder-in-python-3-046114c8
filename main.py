@@ -5,6 +5,8 @@ from _struct import pack
 gc.disable()
 
 # One ready-made block of 8192 copies per letter, indexed by byte value.
+# 8192 measured faster than 32768 in subprocess timing: the smaller table
+# stays cache-resident while pack truncates each block to its count.
 TAB = [b""] * 97 + [bytes([c]) * 8192 for c in range(97, 123)]
 TO_S = bytes.maketrans(b"abcdefghijklmnopqrstuvwxyz", b"s" * 26)
 DIGITS = b"0123456789"
@@ -17,6 +19,8 @@ os.close(fd)
 if body[-1:] == b"\n":
     body = body[:-1]
 
+# Slice the input so each struct format stays bounded; a slice is
+# extended to the next letter so it never splits a letter/count pair.
 parts = []
 pos = 0
 total = len(body)
